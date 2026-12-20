@@ -228,10 +228,10 @@ input::selection{background:rgba(234,131,181,.35)}
   #ftitle{top:calc(12px + env(safe-area-inset-top,0px));left:14px}
   #ftitle{--n:64px;left:16px}
   #rail{top:calc(14px + env(safe-area-inset-top,0px));transform:none;right:10px}
-  #rail button{width:44px;height:40px}
-    #zoom{bottom:auto;right:10px;top:calc(356px + env(safe-area-inset-top,0px))}
-  #zin,#zout{display:none!important}
-  #zoom button{width:44px;height:44px}
+  #rail{gap:4px;padding:5px}
+  #rail button{width:42px;height:36px;font-size:15px}
+  #zoom{bottom:auto;right:auto;left:14px;top:calc(86px + env(safe-area-inset-top,0px));flex-direction:row;gap:6px}
+  #zoom button{width:42px;height:42px;font-size:20px}
   #toast{top:auto;bottom:calc(var(--sh,38%) + 12px)}
   #side.min~#stage #toast{bottom:162px}
   #side.sel~#stage #toast{bottom:262px}
@@ -424,7 +424,7 @@ const spotBox = it => it.box ? it.box : [it.pt[0] - 35, it.pt[1] - 35, 70, 70];
 function apply() { const v = st.v; wrap.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; }
 function fitView(now) {
   const W = stage.clientWidth, H = stage.clientHeight, mob = innerWidth < 640;
-  const top = mob ? 96 : 150, bot = mob ? side.getBoundingClientRect().height + 10 : 70, right = mob ? 14 : 90, left = mob ? 10 : 30;
+  const top = mob ? 140 : 150, bot = mob ? side.getBoundingClientRect().height + 10 : 70, right = mob ? 14 : 90, left = mob ? 10 : 30;
   const s = Math.min((W - left - right) / st.w, (H - top - bot) / st.h);
   st.fit = s;
   animTo({s, x: left + (W - left - right - st.w * s) / 2, y: top + (H - top - bot - st.h * s) / 2}, now);
@@ -435,7 +435,7 @@ function fitHits() {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const h of hs) { const [x, y, w, hh] = spotBox(h); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + hh); }
   const W = stage.clientWidth, H = stage.clientHeight, mob = innerWidth < 640;
-  const top = mob ? 96 : 150, bot = mob ? side.getBoundingClientRect().height + 10 : 70, right = mob ? 64 : 100, left = mob ? 14 : 40;
+  const top = mob ? 140 : 150, bot = mob ? side.getBoundingClientRect().height + 10 : 70, right = mob ? 64 : 100, left = mob ? 14 : 40;
   const bw = Math.max(x1 - x0, 300) + 160, bh = Math.max(y1 - y0, 300) + 160;
   const sc = Math.min(Math.max(Math.min((W - left - right) / bw, (H - top - bot) / bh), st.fit), st.fit * 3.5, 1.3);
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -443,10 +443,16 @@ function fitHits() {
 }
 function focusItem(it, now) {
   const W = stage.clientWidth, H = stage.clientHeight, mob = innerWidth < 640;
-  const bot = mob ? (side.className === 'sel' ? 250 : side.className === 'min' ? 150 : side.getBoundingClientRect().height) : 0, top = mob ? 70 : 0;
+  const bot = mob ? (side.className === 'sel' ? 250 : side.className === 'min' ? 150 : side.getBoundingClientRect().height) : 0, top = mob ? 136 : 0;
   const [cx, cy] = center(it);
-  const bw = it.box ? Math.max(it.box[2], 160) : 380, bh = it.box ? Math.max(it.box[3], 160) : 380;
-  const s = Math.min(Math.max(st.fit * 1.5, Math.min((W * .4) / bw, ((H - bot - top) * .4) / bh)), st.fit * 4, 1.4);
+  // frame the target with some context around it, but never let it render tiny:
+  // its shorter side gets at least ~64 screen px (icons are 70 map px), whatever the screen size
+  const [tw, th] = it.box ? [it.box[2], it.box[3]] : [70, 70];
+  const bw = Math.max(tw, it.box ? 160 : 200), bh = Math.max(th, it.box ? 160 : 200);
+  const visW = W - (mob ? 60 : 0), visH = H - bot - top;
+  const sFrame = Math.min((visW * (mob ? .7 : .4)) / bw, (visH * (mob ? .6 : .4)) / bh);
+  const sMin = (mob ? 64 : 56) / Math.min(tw, th);
+  const s = Math.min(Math.max(st.fit * 1.5, sFrame, sMin), mob ? 2.2 : 1.4);
   animTo({s, x: (W - (mob ? 60 : 0)) / 2 - cx * s, y: top + (H - bot - top) / 2 - cy * s}, now);
 }
 let anim;
@@ -610,7 +616,7 @@ $('#zout').onclick = () => zoomBy(1 / 1.4);
 $('#zfit').onclick = () => fitView();
 stage.addEventListener('wheel', e => { e.preventDefault(); tilt.kick(Math.max(-1, Math.min(1, -e.deltaY / 60)) * 2.2, Math.max(-1, Math.min(1, -e.deltaX / 60)) * 1.6); if (!e.ctrlKey) return; const r = stage.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .01), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
 const pts = new Map(); let moved = 0, pinch = null, downT = null;
-stage.addEventListener('pointerdown', e => { if (e.target.closest('#rail,#zoom')) return; stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; downT = e.target; cancelAnimationFrame(anim); anim = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: st.v.s}; } stage.classList.add('drag'); });
+stage.addEventListener('pointerdown', e => { if (e.target.closest('#rail,#zoom')) return; try { stage.setPointerCapture(e.pointerId); } catch (er) {} pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; downT = e.target; cancelAnimationFrame(anim); anim = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: st.v.s}; } stage.classList.add('drag'); });
 // ---------- 3D tilt: map leans gently toward the cursor, and nods when you scroll-zoom or drag ----------
 const tilt = (() => {
   const t = {x: 0, y: 0}, v = {x: 0, y: 0}, aim = {x: 0, y: 0}, imp = {x: 0, y: 0};
