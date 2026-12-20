@@ -62,7 +62,7 @@ input::selection{background:rgba(234,131,181,.35)}
 @keyframes phIn{from{transform:translateY(100%);opacity:0}}
 @keyframes phOut{to{transform:translateY(-100%);opacity:0}}
 #sbox.typed #ph,#sbox:focus-within #ph{opacity:0}
-#mq{position:relative;overflow:hidden;margin:12px 0 6px;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+#mq{position:relative;overflow:hidden;margin:12px 0 6px;touch-action:pan-y;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 #mq .tr{display:flex;gap:8px;width:max-content;animation:flow 46s linear infinite}
 #mq .tr.b{animation-duration:58s;animation-direction:reverse;margin-top:8px}
 #mq:hover .tr,#mq:focus-within .tr{animation-play-state:paused}
@@ -665,11 +665,46 @@ const up = e => {
   if (!pts.size) { stage.classList.remove('drag'); if (moved < 8 && downT) { ripple(e); const h = downT.closest && downT.closest('[data-id]'); if (h) select(byId(h.dataset.id)); else if (st.sel || (st.hits.length && !st.noSpot)) clearSel(true); } drawPinsScale(); }
 };
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-// bottom sheet drag (mobile)
-{ let y0 = null, h0 = 0; const g = $('#grab');
-  g.addEventListener('pointerdown', e => { y0 = e.clientY; h0 = side.getBoundingClientRect().height; g.setPointerCapture(e.pointerId); side.style.transition = 'none'; });
-  g.addEventListener('pointermove', e => { if (y0 === null) return; side.style.height = Math.max(120, Math.min(innerHeight * .9, h0 - (e.clientY - y0))) + 'px'; });
-  g.addEventListener('pointerup', e => { if (y0 === null) return; const h = side.getBoundingClientRect().height, r = h / innerHeight; side.style.transition = ''; side.style.height = ''; side.className = r > .62 ? 'full' : r < .28 ? (st.sel ? 'sel' : 'min') : ''; if (Math.abs(e.clientY - y0) < 4) side.className = /min|sel/.test(side.className) ? '' : (st.sel ? 'sel' : 'min'); y0 = null; });
+// bottom sheet drag (mobile): drag anywhere on the sheet's top part (handle, search box, example strip, card)
+// to raise or lower it; in the list, pulling down at the top lowers the sheet and pushing up raises it until full
+{
+  const list = $('#list'), mob = () => innerWidth < 640;
+  let y0 = 0, x0 = 0, h0 = 0, mode = null, inList = false, lastY = 0, lastT = 0, vel = 0, dragged = 0;
+  const snap = () => {
+    const h = side.getBoundingClientRect().height, r = h / innerHeight;
+    side.style.transition = ''; side.style.height = '';
+    let c = r > .62 ? 'full' : r < .28 ? (st.sel ? 'sel' : 'min') : '';
+    if (vel < -.6) c = r > .4 ? 'full' : '';                      // quick flick up
+    else if (vel > .6) c = r < .55 ? (st.sel ? 'sel' : 'min') : ''; // quick flick down
+    side.className = c;
+  };
+  side.addEventListener('touchstart', e => {
+    if (!mob() || e.touches.length !== 1) { mode = 'none'; return; }
+    const t = e.touches[0]; y0 = lastY = t.clientY; x0 = t.clientX; lastT = e.timeStamp; vel = 0;
+    h0 = side.getBoundingClientRect().height; mode = null; inList = !!e.target.closest('#list');
+  }, {passive: true});
+  side.addEventListener('touchmove', e => {
+    if (mode === 'none' || mode === 'scroll') return;
+    const t = e.touches[0], dy = t.clientY - y0, dx = t.clientX - x0;
+    if (mode === null) {
+      if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(dx)) return;
+      const full = side.className === 'full';
+      mode = !inList ? 'sheet' : (dy > 0 && list.scrollTop <= 0) || (dy < 0 && !full) ? 'sheet' : 'scroll';
+      if (mode === 'scroll') return;
+      side.style.transition = 'none';
+      if (document.activeElement === q) q.blur();
+    }
+    e.preventDefault();
+    side.style.height = Math.max(120, Math.min(innerHeight * .9, h0 - dy)) + 'px';
+    const dt = Math.max(1, e.timeStamp - lastT); vel = (t.clientY - lastY) / dt; lastY = t.clientY; lastT = e.timeStamp;
+  }, {passive: false});
+  const end = e => { if (mode === 'sheet') { snap(); dragged = Date.now(); if (e.cancelable) e.preventDefault(); } mode = null; };
+  side.addEventListener('touchend', end, {passive: false});
+  side.addEventListener('touchcancel', end, {passive: false});
+  // a drag must not also count as a tap on whatever was under the finger
+  side.addEventListener('click', e => { if (Date.now() - dragged < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // tapping the handle toggles the sheet
+  $('#grab').addEventListener('click', () => { if (!mob()) return; side.className = /min|sel/.test(side.className) ? '' : (st.sel ? 'sel' : 'min'); });
 }
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => st.sel ? focusItem(st.sel, true) : fitView(true), 150); });
 addEventListener('claude:export', e => e.detail.setRows('#list', st.items.map(i => ({층: i.floor + '층', 이름: i.title, 분류: (CAT[i.cat] || CAT.etc)[0]}))));
