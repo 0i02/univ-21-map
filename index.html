@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>21세기관 지도</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2232%22%20fill%3D%22%23EA83B5%22/%3E%3Cg%20transform%3D%22translate%2832%2032%29%20scale%28.8%29%20translate%28-29%20-34%29%22%3E%3Cpath%20d%3D%22M11%2020%20L23%2016%20L23%2048%20L11%2052%20Z%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M23%2016%20L35%2020%20L35%2052%20L23%2048%20Z%22%20fill%3D%22%23F1F1F1%22/%3E%3Cpath%20d%3D%22M35%2020%20L47%2016%20L47%2048%20L35%2052%20Z%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
+<meta name="description" content="21세기관 1~7층 실내 지도. 호실 번호, 학과 이름, 줄임말, 초성으로 강의실·학생회실·사물함·화장실을 찾아 층별 지도에서 바로 보여줘요.">
+<meta name="theme-color" content="#1e1e1e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="21세기관 지도">
+<meta property="og:description" content="호실·학과·시설 이름으로 검색하면 층별 지도에서 바로 찾아줘요. 세무학과 사물함, ㅎㅈㅅ, 412처럼 쳐도 돼요.">
+<meta property="og:image" content="https://0i02.github.io/univ-21-map/assets/preview.png">
+<meta property="og:url" content="https://0i02.github.io/univ-21-map/">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+<style>
+:root{color-scheme:dark;--bg:#1e1e1e;--panel:#262626;--line:#3a3a3a;--ink:#f4f4f4;--sub:#a8a8a8;--acc:#ea83b5;--lec:#ea83b5;--stu:#49ab58;--sem:#ff8e24;--lab:#6fabfa;--off:#c3c13f;--etc:#c6c6c6;--fac:#1da002}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text}
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+svg text{pointer-events:none}
+::selection{background:transparent}
+input::selection{background:rgba(234,131,181,.35)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:400px minmax(0,1fr);height:100%}
+#side{display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line);z-index:5;min-height:0}
+
+
+
+
+#sbox{position:relative;margin:0 16px}
+#q{width:100%;height:52px;border-radius:4px;border:1px solid var(--line);background:var(--panel);padding:0 48px 0 46px;font-size:16px;outline:none}
+#q:focus{border-color:var(--acc)}
+#brand{padding:24px 20px 30px;display:flex;align-items:center;gap:20px}
+#brand .logo{flex:none;width:60px;height:60px;overflow:visible;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+#brand .logo:hover{transform:rotate(-6deg) scale(1.06)}
+
+#brand small{display:block;font-weight:300;font-size:15px;color:#d6d6d6;letter-spacing:-.01em}
+#brand b{display:block;font-weight:800;font-size:38px;white-space:nowrap;line-height:1.05;letter-spacing:-.03em;margin-top:2px}
+#brand .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+.tg{display:inline-block;border-radius:999px;padding:2px 7px;font-weight:700;font-size:12px;line-height:18px;color:#fff;white-space:nowrap}
+#sbox svg{position:absolute;left:15px;top:15px;width:22px;height:22px;stroke:var(--sub);fill:none;stroke-width:2}
+#clr{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:var(--sub);font-size:22px;cursor:pointer;display:none}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+#ph{position:absolute;left:46px;right:48px;top:0;height:52px;overflow:hidden;pointer-events:none;color:var(--sub);font-size:16px}
+#ph span{position:absolute;left:0;top:0;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ph b{color:#cfcfcf;font-weight:500}
+#ph em{font-style:normal;font-size:12px;margin-left:8px;padding:2px 8px;border-radius:9px;background:#333;color:var(--sub);vertical-align:2px}
+#ph span.in{animation:phIn .5s cubic-bezier(.2,.9,.3,1.1) both}
+#ph span.out{animation:phOut .35s ease-in both}
+@keyframes phIn{from{transform:translateY(100%);opacity:0}}
+@keyframes phOut{to{transform:translateY(-100%);opacity:0}}
+#sbox.typed #ph,#sbox:focus-within #ph{opacity:0}
+#mq{position:relative;overflow:hidden;margin:12px 0 6px;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+#mq .tr{display:flex;gap:8px;width:max-content;animation:flow 46s linear infinite}
+#mq .tr.b{animation-duration:58s;animation-direction:reverse;margin-top:8px}
+#mq:hover .tr,#mq:focus-within .tr{animation-play-state:paused}
+@keyframes flow{to{transform:translateX(-50%)}}
+#mq button{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 12px;border-radius:3px;border:1px dashed #4a4a4a;background:none;font-size:14px;cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
+#mq button:hover{border-color:var(--acc);border-style:solid;background:rgba(234,131,181,.08)}
+#mq button:active{transform:scale(.95)}
+#mq button small{font-size:12px;color:var(--sub)}
+#mq button i{font-style:normal;color:var(--acc)}
+@media (prefers-reduced-motion:reduce){#mq{overflow-x:auto;-webkit-mask-image:none;mask-image:none}}
+#chips button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-size:14px;cursor:pointer}
+#chips button:hover{border-color:var(--sub)}
+#list{flex:1;overflow-y:auto;padding:8px 8px 24px;overscroll-behavior:contain}
+.hd{font-size:13px;color:var(--sub);padding:14px 12px 6px;display:flex;justify-content:space-between}
+.it{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:12px;cursor:pointer;min-height:52px}
+.it:hover,.it.on{background:#303030}
+.it{animation:up .35s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(min(var(--i,0),14) * 22ms);transition:background .15s,transform .15s}
+.it:active{transform:scale(.98)}
+.it.on .dot{animation:spin .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+@keyframes spin{from{transform:rotate(-180deg) scale(.4)}}
+.dot{flex:none;width:12px;height:12px;border-radius:4px}
+.it b{display:block;font-weight:600;font-size:15px;line-height:1.3}
+.it small{color:var(--sub);font-size:13px}
+.it em{margin-left:auto;flex:none;font-style:normal;font-size:13px;color:var(--sub);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.empty{padding:24px 14px;color:var(--sub);font-size:15px}
+#card{margin:8px 8px 4px;padding:18px;border-radius:4px;background:var(--panel);display:none}
+#card.show{animation:rise .45s cubic-bezier(.2,.9,.3,1.15) both}
+#card.show .num{animation:up .5s .08s cubic-bezier(.2,.9,.3,1.2) both}
+#card.show .meta span,#card.show .near button{animation:up .4s cubic-bezier(.2,.9,.3,1) both}
+#card.show .meta span:nth-child(2){animation-delay:.05s}#card.show .meta span:nth-child(3){animation-delay:.1s}#card.show .meta span:nth-child(4){animation-delay:.15s}
+#card.show .near button:nth-child(1){animation-delay:.15s}#card.show .near button:nth-child(2){animation-delay:.2s}#card.show .near button:nth-child(3){animation-delay:.25s}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}}
+#q{transition:border-color .2s,box-shadow .25s}#q:focus{box-shadow:0 0 0 4px rgba(234,131,181,.18)}
+#chips button{transition:transform .15s,border-color .15s}#chips button:active{transform:scale(.94)}
+#toast{transform:translateX(-50%) translateY(-8px);transition:opacity .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}#toast.show{transform:translateX(-50%)}
+#card .num{font-size:34px;font-weight:900;line-height:1}
+#card h2{margin:6px 0 4px;font-size:20px;line-height:1.3;font-weight:500}
+#card .meta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+#card .meta span{font-size:13px;padding:3px 10px;border-radius:999px;background:#333}
+#card .near{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#card .near button{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px;cursor:pointer}
+#card{position:relative}
+#card .x{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--sub);font-size:24px;cursor:pointer;transition:background .15s,color .15s}
+#card .x:hover{background:#333;color:var(--ink)}
+#rec{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 6px}
+.rcw{display:inline-flex;align-items:center;height:34px;border:1px solid var(--line);border-radius:17px;animation:up .3s both}
+.rcw .rc{height:100%;padding:0 4px 0 12px;border:0;background:none;font-size:14px;cursor:pointer}
+.rcw .rcx{width:28px;height:100%;padding:0 8px 0 2px;border:0;background:none;color:var(--sub);font-size:16px;cursor:pointer;border-radius:0 17px 17px 0}
+.rcw .rcx:hover{color:var(--ink)}
+.rcw:hover{border-color:var(--sub)}
+.rcall{border:0;background:none;color:var(--sub);font-size:13px;cursor:pointer;padding:4px 2px;min-height:28px}
+.rcall:hover{color:var(--ink)}
+</style>
+<div id="app">
+<aside id="side">
+  <div id="grab"></div>
+  <div id="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="32" fill="#EA83B5"/>
+  <g transform="translate(32 32) scale(.8) translate(-29 -34)">
+    <path d="M11 20 L23 16 L23 48 L11 52 Z" fill="#fff"/>
+    <path d="M23 16 L35 20 L35 52 L23 48 Z" fill="#F1F1F1"/>
+    <path d="M35 20 L47 16 L47 48 L35 52 Z" fill="#fff"/>
+  </g>
+  </svg><div><small>서울시립대학교 University of Seoul</small><b>21세기관 지도</b></div></div>
+  <div id="sbox">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="호실, 학과, 시설 검색">
+    <div id="ph" aria-hidden="true"></div>
+    <button id="clr" aria-label="검색어 지우기">×</button>
+  </div>
+  <div id="mq" aria-label="이렇게도 검색돼요"></div>
+  <div id="card"></div>
+  <div id="list"><div class="empty">지도를 불러오는 중…</div></div>
+</aside>
+<style>
+#stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 55% 45%,#272727 0%,#1e1e1e 55%,#171717 100%);touch-action:none;cursor:grab}
+#stage.drag{cursor:grabbing}
+#wrap{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#wrap>svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+#ov .hs{fill:transparent;cursor:pointer}
+#ov .hs:hover{fill:rgba(255,255,255,.14)}
+#ov .ring{fill:none;stroke:#fff;stroke-width:8;rx:10}
+#ov .ring2{fill:none;stroke:var(--acc);stroke-width:5}
+#ov .mask{fill:rgba(10,10,10,.78);pointer-events:none}
+@keyframes pulse{0%{stroke-opacity:1;stroke-width:5}100%{stroke-opacity:0;stroke-width:26}}
+#ov .pul{fill:none;stroke:var(--acc);animation:pulse 1.4s ease-out infinite}
+#ov .lbl{font:500 30px Pretendard,sans-serif;fill:#fff;pointer-events:none}
+#ov .pin .core{fill:#fff;stroke:rgba(0,0,0,.3);stroke-width:3;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+#ov .pin .halo{fill:#fff;fill-opacity:.22;stroke:#fff;stroke-opacity:.35;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:breathe 2.6s ease-in-out infinite}
+#ov .pin .halo.h2{fill-opacity:.1;stroke:none;animation-delay:-1.3s}
+#ov .pin .bob{animation:float 3s ease-in-out infinite}
+#ov .pin.dim .halo{fill-opacity:.14}#ov .pin.dim .core{fill:#e9e9e9}
+#ov .pin text{font:500 30px Pretendard,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.75);stroke-width:7px}
+@keyframes breathe{0%,100%{transform:scale(.86)}50%{transform:scale(1.12)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+#rail{position:absolute;right:16px;top:84px;display:flex;flex-direction:column;gap:6px;background:rgba(38,38,38,.92);padding:6px;border-radius:16px;border:1px solid var(--line);z-index:3}
+#rail button{position:relative;width:48px;height:44px;border:0;border-radius:11px;background:none;font-weight:800;font-size:16px;cursor:pointer}
+#rail button{z-index:1;transition:color .25s}
+#rail button.on{color:var(--bg)}
+#pill{position:absolute;left:6px;top:6px;width:calc(100% - 12px);height:44px;border-radius:11px;background:var(--ink);transition:transform .45s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 0 0 rgba(234,131,181,.0)}
+#pill.go{animation:glow .6s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(234,131,181,.7)}100%{box-shadow:0 0 0 12px rgba(234,131,181,0)}}
+#rail i{animation:pop .35s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes pop{from{transform:scale(0)}}
+#fnum{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;height:1em;padding-right:.02em}
+#ftitle #fnum span{display:block;font-size:inherit;margin:0;color:inherit}
+#ftitle #fnum span.in{animation:rollIn .45s cubic-bezier(.2,.9,.3,1.2) both}
+#ftitle #fnum span.in.dn{animation-name:rollInDn}
+@keyframes rollIn{from{transform:translateY(100%);opacity:0}}
+@keyframes rollInDn{from{transform:translateY(-100%);opacity:0}}
+#dir{display:inline-block;margin-left:6px;font-size:18px;color:var(--acc);opacity:0;transition:opacity .2s}
+#dir.on{opacity:1;animation:bob .5s ease-in-out 2}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#mv{position:absolute;inset:0;z-index:0;transform:perspective(1600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+#mv.out{animation:liftOut .2s ease-in both}
+#mv.out.dn{animation-name:liftOutDn}
+#mv.in{animation:liftIn .45s cubic-bezier(.2,.9,.3,1) both}
+#mv.in.dn{animation-name:liftInDn}
+@keyframes liftOut{to{transform:translateY(60px) scale(.97);opacity:0}}
+@keyframes liftOutDn{to{transform:translateY(-60px) scale(.97);opacity:0}}
+@keyframes liftIn{from{opacity:0}}
+@keyframes liftInDn{from{opacity:0}}
+#base.rev>*{transform-box:fill-box;transform-origin:50% 100%;animation:land .55s cubic-bezier(.3,1.45,.5,1) both;animation-delay:var(--d,0ms)}
+#base.rev>.plate{animation:wipe .62s cubic-bezier(.65,0,.35,1) both;animation-delay:0ms}
+@keyframes land{0%{opacity:0;transform:translateY(-46px) scaleY(1.08)}55%{opacity:1}80%{transform:translateY(0) scaleY(.94)}100%{transform:none}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+#ov .hs{transition:fill .2s}
+#ov .mask.enter{animation:fade .35s ease-out both}
+@keyframes fade{from{opacity:0}}
+#ov .ring2.enter{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .6s .15s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#ov .pin.enter{transform-box:fill-box;transform-origin:50% 100%;animation:drop .55s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes drop{from{transform:translateY(-120px);opacity:0}60%{opacity:1}}
+#ov .rip{fill:none;stroke:#fff;stroke-width:4;transform-box:fill-box;transform-origin:center;animation:rip .5s ease-out forwards;pointer-events:none}
+@keyframes rip{from{transform:scale(.2);opacity:.9}to{transform:scale(1.6);opacity:0}}
+#rail i{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--acc);color:#fff;font:700 12px/20px Pretendard,sans-serif;font-style:normal}
+
+
+
+#zoom{position:absolute;right:16px;bottom:20px;display:flex;flex-direction:column;gap:6px;z-index:3}
+#zoom button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(38,38,38,.92);font-size:22px;cursor:pointer;display:grid;place-items:center}
+#snd .x{display:none}#snd[aria-pressed=false] .x{display:block}#snd[aria-pressed=false] .w1,#snd[aria-pressed=false] .w2{display:none}#snd[aria-pressed=false]{color:var(--sub)}
+#snd.ping .w1{animation:wv .5s}#snd.ping .w2{animation:wv .5s .08s}@keyframes wv{50%{opacity:.2}}
+#ftitle{position:absolute;left:24px;top:14px;z-index:3;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.55);--n:96px;display:flex;align-items:baseline;gap:calc(var(--n) * .06)}
+#ftitle b{font-size:var(--n);font-weight:800;line-height:1;letter-spacing:-.04em}
+#ftitle .fl{font-size:calc(var(--n) * .25);font-weight:400;line-height:1}
+#ftitle #dir{margin:0;font-size:calc(var(--n) * .2)}
+
+
+#toast{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--acc);color:#fff;font-weight:700;padding:7px 16px;border-radius:999px;z-index:4;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+@media(min-width:640px) and (max-width:899px){#app{grid-template-columns:320px minmax(0,1fr)}#brand b{font-size:28px}#brand .logo{width:48px;height:48px}#brand small{font-size:12px;white-space:nowrap}#brand{gap:14px;padding:20px 16px 24px}}
+@media(max-width:639px){
+  #app{display:block}
+  #stage{position:fixed;inset:0}
+  #side{position:fixed;left:0;right:0;bottom:0;height:var(--sh,38%);border:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.5);transition:height .25s;padding-bottom:env(safe-area-inset-bottom,0px);background:#232323}
+  #side.full{--sh:86%}#side.min{--sh:150px}#side.sel{--sh:250px}
+  #side>*{order:2}#grab{order:0}#card{order:1;margin-top:0}
+  #grab{height:22px;flex:none;cursor:ns-resize;touch-action:none;display:flex;justify-content:center;align-items:center}
+  #grab::after{content:"";width:44px;height:5px;border-radius:3px;background:#555}
+  #brand{display:none}
+  #ftitle{top:calc(12px + env(safe-area-inset-top,0px));left:14px}
+  #ftitle{--n:64px;left:16px}
+  #rail{top:calc(14px + env(safe-area-inset-top,0px));transform:none;right:10px}
+  #rail button{width:44px;height:40px}
+    #zoom{bottom:auto;right:10px;top:calc(356px + env(safe-area-inset-top,0px))}
+  #zin,#zout{display:none!important}
+  #zoom button{width:44px;height:44px}
+  #toast{top:auto;bottom:calc(var(--sh,38%) + 12px)}
+  #side.min~#stage #toast{bottom:162px}
+  #side.sel~#stage #toast{bottom:262px}
+}
+</style>
+<main id="stage" aria-label="층별 지도">
+  <div id="ftitle"><b id="fnum"><span>1</span></b><span class="fl">Floor</span><span id="dir"></span></div>
+  <div id="mv"><div id="wrap"><svg id="base"></svg><svg id="ov"></svg></div></div>
+  <div id="toast"></div>
+  <nav id="rail" aria-label="층 선택"></nav>
+  <div id="zoom"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zfit" aria-label="전체 보기">⤢</button><button id="snd" aria-label="소리 끄기" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/><path class="w1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg></button></div>
+</main>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EN = {lecture:'Lecture Rooms',student:'Student Spaces',seminar:'Seminar & PC Rooms',lab:'Labs & Research',office:'Offices',etc:'Others',fac:'Facilities'};
+const CAT = {lecture:['강의실','var(--lec)'],student:['학생 공간','var(--stu)'],seminar:['세미나·PC실','var(--sem)'],lab:['연구실','var(--lab)'],office:['사무실','var(--off)'],etc:['기타','var(--etc)'],fac:['편의시설','var(--fac)']};
+const EX = [['세무학과 사물함','학과 + 시설'],['ㅎㅈㅅ','초성만'],['학생회실','방 종류'],['412','호실 번호'],['여자 화장실 3층','층·성별'],['교공','줄임말'],['과방','별명'],['정경마루','공간 이름'],['엘베','줄임말'],['702호','호실 번호'],['도사 사물함','학과 줄임말'],['스터디룸','공부할 곳'],['국관','줄임말'],['자판기','편의시설'],['ㄱㅇㅅ','초성만'],['PC실','방 종류']];
+const CHIPS = ['화장실','여자 화장실','남자 화장실','엘리베이터','사물함','자판기','학생회실','강의실','스터디룸','PC실','세미나실'];
+const st = {floor:1, items:[], floors:[], svgs:{}, sel:null, hits:[], v:{s:1,x:0,y:0}, fit:1};
+const stage = $('#stage'), wrap = $('#wrap'), base = $('#base'), ov = $('#ov'), q = $('#q'), list = $('#list'), card = $('#card'), side = $('#side');
+
+// ---------- search ----------
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 0xac00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
+const isCho = s => /^[ㄱ-ㅎ]+$/.test(s);
+const norm = s => String(s).toLowerCase().replace(/[\s·\-–_/()\[\],.]/g, '');
+function index(it) {
+  const parts = [it.title, it.name, it.num, CAT[it.cat]?.[0] || '', it.floor + '층', it.floor + 'f', ...(it.aliases || [])];
+  if (it.kind === 'toilet') parts.push(it.gender || '남녀');
+  it.h = norm(parts.join('|')); it.c = cho(it.h);
+}
+function search(raw) {
+  let toks = raw.trim().split(/\s+/).filter(Boolean).map(t => norm(t).replace(/^(\d{3}[ab]?)호$/, '$1')).filter(Boolean);
+  // "여자화장실" style compounds already in aliases; split "3층여자" → keep as is
+  if (!toks.length) return [];
+  const res = [];
+  for (const it of st.items) {
+    let sc = 0, ok = true;
+    for (const t of toks) {
+      let m = it.h.includes(t) || (isCho(t) && it.c.includes(t));
+      if (!m && /^\d{3}$/.test(t) && it.num && /[-–]/.test(it.num)) m = rangeHit(it.num, t);
+      if (!m) { ok = false; break; }
+      if (it.num && norm(it.num) === t) sc += 100;
+      if (norm(it.title).startsWith(t) || (isCho(t) && cho(norm(it.title)).startsWith(t))) sc += 30;
+      if (norm(it.name).includes(t)) sc += 10;
+      if (it.kind === 'toilet' && it.gender && t.includes(norm(it.gender))) sc += 25;
+    }
+    if (ok) { if (it.kind === 'room') sc += 2; res.push([sc, it]); }
+  }
+  // if a gender was asked, drop unisex toilet icons when gendered ones exist on that floor
+  return res.sort((a, b) => b[0] - a[0] || a[1].floor - b[1].floor || (a[1].num || 'zz').localeCompare(b[1].num || 'zz')).map(r => r[1]);
+}
+function rangeHit(num, t) { const [a, b] = num.split(/[-–]/).map(Number), n = +t; return b > 99 && b > a && n >= a && n <= b; }
+
+// ---------- rendering lists ----------
+function row(it) {
+  const c = CAT[it.cat] || CAT.etc;
+  const sub = it.kind === 'room' ? c[0] : (it.kind === 'toilet' ? '화장실' : it.kind === 'locker' ? '사물함' : '시설');
+  return `<button class="it${st.sel === it ? ' on' : ''}" data-id="${it.id}" style="--i:${row.n = (row.n || 0) + 1}"><span class="dot" style="background:${c[1]}"></span><span><b>${esc(it.title)}</b><small>${esc(sub)}${it.doors ? ' · 문 ' + esc(it.doors) : ''}${it.near ? ' · ' + esc(it.near) + ' 근처' : ''}</small></span><em>${it.floor}층</em></button>`;
+}
+function renderList() {
+  row.n = 0;
+  $('#sbox').classList.toggle('typed', !!q.value);
+  const raw = q.value; $('#clr').style.display = raw ? 'block' : 'none';
+  if (raw.trim()) {
+    st.hits = search(raw);
+    const per = {}; st.hits.forEach(h => per[h.floor] = (per[h.floor] || 0) + 1);
+    renderRail(per);
+    list.innerHTML = st.hits.length ? `<div class="hd"><span>검색 결과 ${st.hits.length}곳</span></div>` + st.hits.map(row).join('')
+      : `<div class="empty">'${esc(raw)}'에 맞는 곳이 없어요. 호실 번호(예: 412)나 학과 이름으로 찾아 보세요.</div>`;
+  } else {
+    st.hits = []; renderRail({});
+    const fl = st.items.filter(i => i.floor === st.floor && i.kind === 'room').sort((a, b) => (a.num || 'zzz').localeCompare(b.num || 'zzz', 'ko', {numeric: true}));
+    const fac = st.items.filter(i => i.floor === st.floor && i.kind !== 'room');
+    let recent = []; try { recent = JSON.parse(localStorage.getItem('c21-recent') || '[]'); } catch (e) {}
+    list.innerHTML = (recent.length ? `<div class="hd" style="align-items:center"><span>최근 검색</span><button class="rcall">모두 삭제</button></div><div id="rec">${recent.map(r => `<span class="rcw"><button class="rc">${esc(r)}</button><button class="rcx" data-q="${esc(r)}" aria-label="${esc(r)} 삭제">×</button></span>`).join('')}</div>` : '')
+      + `<div class="hd"><span>${st.floor}층 안내</span><span>${fl.length}곳</span></div>` + fl.map(row).join('')
+      + `<div class="hd"><span>${st.floor}층 편의시설</span></div>` + fac.map(row).join('');
+  }
+  drawOverlay();
+}
+function renderRail(per) {
+  const key = JSON.stringify(per);
+  if (st.railKey !== key) { st.railKey = key; st.pillReady = 0; $('#rail').innerHTML = '<span id="pill"></span>' + [7, 6, 5, 4, 3, 2, 1].map(f => `<button data-f="${f}" aria-label="${f}층">${f}F${per[f] ? `<i>${per[f]}</i>` : ''}</button>`).join(''); }
+  movePill();
+}
+function movePill() {
+  const b = $(`#rail button[data-f="${st.floor}"]`), p = $('#pill'); if (!b || !p) return;
+  $('#rail').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  if (!st.pillReady) { p.style.transition = 'none'; }
+  p.style.height = b.offsetHeight + 'px'; p.style.transform = `translateY(${b.offsetTop - 6}px)`;
+  if (!st.pillReady) { void p.offsetWidth; p.style.transition = ''; st.pillReady = 1; }
+}
+function nearest(it, pred) {
+  const c = center(it); let best = null, bd = 1e9;
+  for (const o of st.items) { if (o === it || o.floor !== it.floor || !pred(o)) continue; const p = center(o), d = Math.hypot(p[0] - c[0], p[1] - c[1]); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function renderCard() {
+  const it = st.sel;
+  if (!it) { card.style.display = 'none'; return; }
+  const c = CAT[it.cat] || CAT.etc;
+  const near = [];
+  if (it.kind !== 'toilet') { const t = nearest(it, o => o.kind === 'toilet'); if (t) near.push(['가까운 화장실', t]); }
+  if (!/엘리베이터/.test(it.name)) { const e = nearest(it, o => /엘리베이터/.test(o.name)); if (e) near.push(['가까운 엘리베이터', e]); }
+  if (it.kind !== 'locker') { const l = nearest(it, o => o.kind === 'locker'); if (l) near.push(['가까운 사물함', l]); }
+  card.innerHTML = `<button class="x" aria-label="닫기">×</button>${it.num ? `<div class="num">${esc(it.num)}</div>` : ''}<h2>${esc(it.num ? it.name : it.title)}</h2>
+    <div class="meta"><span>${it.floor}층</span><span class="tg" style="background:${it.cat === 'fac' ? '#8f8f8f' : c[1]};padding:3px 10px">${esc(EN[it.cat] || c[0])}</span>${it.gender ? `<span>${esc(it.gender)}</span>` : ''}${it.doors ? `<span>출입문 ${esc(it.doors)}</span>` : ''}${it.near ? `<span>${esc(it.near)} 근처</span>` : ''}</div>
+    ${near.length ? `<div class="near">${near.map(([l, o]) => `<button data-id="${o.id}">${l}</button>`).join('')}</div>` : ''}`;
+  card.style.display = 'block'; card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
+}
+
+// ---------- map ----------
+const center = it => it.box ? [it.box[0] + it.box[2] / 2, it.box[1] + it.box[3] / 2] : it.pt;
+async function loadSvg(f) {
+  if (!st.svgs[f]) { const r = await fetch(`maps/f${f}.svg`); st.svgs[f] = await r.text(); }
+  return st.svgs[f];
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+async function setFloor(f, keepView, chime) {
+  const prev = st.shown, dn = prev && f < prev ? ' dn' : '';
+  st.floor = f; movePill(); if (prev !== f) st.noSpot = false;
+  if (chime && prev && prev !== f) sfx.ding(f > prev);
+  const mv = $('#mv'), fn = $('#fnum'), dir = $('#dir');
+  if (prev && prev !== f && !calm()) {
+    fn.innerHTML = `<span class="in${dn}">${f}</span>`;
+    dir.textContent = dn ? '▼' : '▲'; dir.classList.remove('on'); void dir.offsetWidth; dir.classList.add('on'); clearTimeout(st.dirT); st.dirT = setTimeout(() => dir.classList.remove('on'), 1300);
+    const p = $('#pill'); if (p) { p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+    mv.className = 'out' + dn;
+    await Promise.all([loadSvg(f), sleep(190)]);
+  } else fn.innerHTML = `<span>${f}</span>`;
+  const txt = await loadSvg(f);
+  if (st.floor !== f) return;
+  st.shown = f;
+  const fl = st.floors[f - 1];
+  const m = txt.match(/viewBox="([^"]+)"/);
+  const inner = txt.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  base.setAttribute('viewBox', m ? m[1] : `0 0 ${fl.w} ${fl.h}`); base.innerHTML = inner;
+  ov.setAttribute('viewBox', base.getAttribute('viewBox'));
+  const vb = base.viewBox.baseVal; st.w = vb.width; st.h = vb.height;
+  wrap.style.width = st.w + 'px'; wrap.style.height = st.h + 'px';
+  if (!keepView) fitView(true);
+  if (!calm()) {
+    const kids = [...base.children], area = st.w * st.h;
+    kids.forEach(el => {
+      let b; try { b = el.getBBox(); } catch (e) {}
+      if (b && b.width * b.height > area * .18) { el.classList.add('plate'); return; }
+      const cx = b ? b.x + b.width / 2 : 0, cy = b ? b.y + b.height / 2 : 0;
+      el.style.setProperty('--d', Math.round(90 + (cx / st.w) * 470 + (cy / st.h) * 60) + 'ms');
+    });
+    base.classList.remove('rev'); void base.offsetWidth; base.classList.add('rev');
+    clearTimeout(st.revT); st.revT = setTimeout(() => base.classList.remove("rev"), 1350);
+    mv.className = prev && prev !== f ? 'in' + dn : '';
+    setTimeout(() => { if (st.shown === f) mv.className = ''; }, 500);
+  } else mv.className = '';
+  if (!q.value.trim()) renderList(); else { renderRail(railCounts()); drawOverlay(); }
+}
+const railCounts = () => { const p = {}; st.hits.forEach(h => p[h.floor] = (p[h.floor] || 0) + 1); return p; };
+function drawOverlay() {
+  const here = st.items.filter(i => i.floor === st.floor);
+  let hs = '';
+  for (const it of here) if (it.box) { const [x, y, w, h] = it.box; hs += `<rect class="hs" data-id="${it.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`; }
+  for (const it of here) if (!it.box) hs += `<circle class="hs" data-id="${it.id}" cx="${it.pt[0]}" cy="${it.pt[1]}" r="40"/>`;
+  const sel = st.sel && st.sel.floor === st.floor ? st.sel : null;
+  // spots = search hits on this floor + the selection (same spot counted once)
+  const spots = new Map();
+  if (!st.noSpot) for (const it of st.hits) if (it.floor === st.floor) spots.set(spotKey(it), {it, on: false});
+  if (sel) spots.set(spotKey(sel), {it: sel, on: true});
+  for (const v of spots.values()) if (sel && spotKey(v.it) === spotKey(sel)) v.on = true;
+  const key = [...spots.keys()].join('|') + '#' + (sel ? sel.id : '');
+  const fresh = key !== st.drawn; st.drawn = key;
+  if (!spots.size) { ov.innerHTML = hs; return; }
+  const pad = 0, R = 2600;
+  let holes = '', labels = '';
+  for (const {it, on} of spots.values()) {
+    const [x, y, w, h] = spotBox(it);
+    const ani = fresh && on ? ['x', 'y', 'width', 'height'].map((at, i) => { const to = [x - pad, y - pad, w + pad * 2, h + pad * 2][i], from = [x - pad - 700, y - pad - 700, w + pad * 2 + 1400, h + pad * 2 + 1400][i]; return `<animate attributeName="${at}" from="${from}" to="${to}" dur=".55s" calcMode="spline" keySplines=".2 .9 .3 1" fill="freeze"/>`; }).join('') : '';
+    holes += `<rect x="${x - pad}" y="${y - pad}" width="${w + pad * 2}" height="${h + pad * 2}" fill="#000">${ani}</rect>`;
+    if (!it.box && on) { const label = it.kind === 'toilet' ? '화장실' : it.name; labels += `<text class="lbl" x="${x + w / 2}" y="${y - 22}" text-anchor="middle">${esc(label)}</text>`; }
+  }
+  ov.innerHTML = `<defs><mask id="mk"><rect x="${-R}" y="${-R}" width="${R * 4}" height="${R * 4}" fill="#fff"/>${holes}</mask></defs>`
+    + `<rect class="mask${fresh ? ' enter' : ''}" x="${-R}" y="${-R}" width="${R * 4}" height="${R * 4}" mask="url(#mk)"/>${labels}${hs}`;
+}
+const spotKey = it => it.box ? it.box.join() : it.pt.join();
+const spotBox = it => it.box ? it.box : [it.pt[0] - 35, it.pt[1] - 35, 70, 70];
+function apply() { const v = st.v; wrap.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; }
+function fitView(now) {
+  const W = stage.clientWidth, H = stage.clientHeight, mob = innerWidth < 640;
+  const top = mob ? 96 : 150, bot = mob ? side.getBoundingClientRect().height + 10 : 70, right = mob ? 14 : 90, left = mob ? 10 : 30;
+  const s = Math.min((W - left - right) / st.w, (H - top - bot) / st.h);
+  st.fit = s;
+  animTo({s, x: left + (W - left - right - st.w * s) / 2, y: top + (H - top - bot - st.h * s) / 2}, now);
+}
+function fitHits() {
+  const hs = st.hits.filter(h => h.floor === st.floor);
+  if (!hs.length) { fitView(); return; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const h of hs) { const [x, y, w, hh] = spotBox(h); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + hh); }
+  const W = stage.clientWidth, H = stage.clientHeight, mob = innerWidth < 640;
+  const top = mob ? 96 : 150, bot = mob ? side.getBoundingClientRect().height + 10 : 70, right = mob ? 64 : 100, left = mob ? 14 : 40;
+  const bw = Math.max(x1 - x0, 300) + 160, bh = Math.max(y1 - y0, 300) + 160;
+  const sc = Math.min(Math.max(Math.min((W - left - right) / bw, (H - top - bot) / bh), st.fit), st.fit * 3.5, 1.3);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  animTo({s: sc, x: left + (W - left - right) / 2 - cx * sc, y: top + (H - top - bot) / 2 - cy * sc});
+}
+function focusItem(it, now) {
+  const W = stage.clientWidth, H = stage.clientHeight, mob = innerWidth < 640;
+  const bot = mob ? (side.className === 'sel' ? 250 : side.className === 'min' ? 150 : side.getBoundingClientRect().height) : 0, top = mob ? 70 : 0;
+  const [cx, cy] = center(it);
+  const bw = it.box ? Math.max(it.box[2], 160) : 380, bh = it.box ? Math.max(it.box[3], 160) : 380;
+  const s = Math.min(Math.max(st.fit * 1.5, Math.min((W * .4) / bw, ((H - bot - top) * .4) / bh)), st.fit * 4, 1.4);
+  animTo({s, x: (W - (mob ? 60 : 0)) / 2 - cx * s, y: top + (H - bot - top) / 2 - cy * s}, now);
+}
+let anim;
+function animTo(t, now) {
+  cancelAnimationFrame(anim);
+  if (now || matchMedia('(prefers-reduced-motion:reduce)').matches) { st.v = t; apply(); drawPinsScale(); return; }
+  st.goal = t; const f = {...st.v}, t0 = performance.now();
+  const step = ts => { const k = Math.min(1, (ts - t0) / 380), e = 1 - (1 - k) ** 3; st.v = {s: f.s + (t.s - f.s) * e, x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e}; apply(); if (k < 1) anim = requestAnimationFrame(step); else { anim = 0; drawPinsScale(); } };
+  anim = requestAnimationFrame(step);
+}
+function drawPinsScale() {}
+function zoomAt(k, px, py) {
+  const v = st.v, s = Math.min(Math.max(v.s * k, st.fit * .7), Math.max(2.2, st.fit * 6));
+  const kk = s / v.s; st.v = {s, x: px - (px - v.x) * kk, y: py - (py - v.y) * kk}; apply();
+}
+
+// ---------- sound: elevator chime + soft taps (Web Audio, no files) ----------
+const sfx = (() => {
+  let ctx = null, on = true;
+  try { on = localStorage.getItem('c21-sound') !== 'off'; } catch (e) {}
+  const ac = () => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { ctx = null; } return ctx; };
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  // bell: fundamental + inharmonic partials, fast attack, long decay
+  const bell = (f, t0, vol) => {
+    const c = ac(); if (!c) return;
+    const out = c.createGain(); out.gain.value = vol; out.connect(c.destination);
+    [[1, 1], [2.76, .35], [5.4, .12], [2, .25]].forEach(([m, a]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0, c.currentTime + t0);
+      g.gain.linearRampToValueAtTime(a, c.currentTime + t0 + .008);
+      g.gain.exponentialRampToValueAtTime(.0008, c.currentTime + t0 + (m === 1 ? 1.6 : .7));
+      o.connect(g); g.connect(out); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + 1.7);
+    });
+  };
+  // soft wooden mallet (marimba-like): warm fundamental + quick 4th harmonic, through a low-pass
+  const mallet = (f, vol, t0 = 0) => {
+    const c = ac(); if (!c) return;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(c.destination);
+    [[1, 1, .38], [4, .18, .06], [10, .05, .02]].forEach(([m, a, d]) => {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+      o.type = 'sine'; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a * vol, t + .004); g.gain.exponentialRampToValueAtTime(.0004, t + d);
+      o.connect(g); g.connect(lp); o.start(t); o.stop(t + d + .05);
+    });
+  };
+  // paper: band-passed noise bursts ("착" = two quick crisp bursts, "스윽" = a short sweep)
+  let nbuf = null;
+  const noise = c => { if (!nbuf) { nbuf = c.createBuffer(1, c.sampleRate * .4, c.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = c.createBufferSource(); n.buffer = nbuf; return n; };
+  const paper = (vol, t0, dur, f0, f1, q) => {
+    const c = ac(); if (!c) return;
+    const t = c.currentTime + t0, n = noise(c), bp = c.createBiquadFilter(), hp = c.createBiquadFilter(), g = c.createGain();
+    bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    hp.type = 'highpass'; hp.frequency.value = 700;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    n.connect(bp); bp.connect(hp); hp.connect(g); g.connect(c.destination);
+    n.start(t, Math.random() * .2); n.stop(t + dur + .02);
+  };
+  // iOS-style tap "틱": a very short high click (tiny sine ping + crisp high-passed noise), ~12ms
+  const tick = (vol, f = 1900) => {
+    const c = ac(); if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), og = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .7, t + .012);
+    og.gain.setValueAtTime(vol, t); og.gain.exponentialRampToValueAtTime(.0003, t + .014);
+    o.connect(og); og.connect(c.destination); o.start(t); o.stop(t + .02);
+    const n = noise(c), hp = c.createBiquadFilter(), ng = c.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 3500;
+    ng.gain.setValueAtTime(vol * .9, t); ng.gain.exponentialRampToValueAtTime(.0003, t + .008);
+    n.connect(hp); hp.connect(ng); ng.connect(c.destination); n.start(t, Math.random() * .2); n.stop(t + .012);
+  };
+  const blip = (f1, f2, dur, vol) => {
+    const c = ac(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(f1, c.currentTime); o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + dur);
+    g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(.0008, c.currentTime + dur + .05);
+    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur + .08);
+  };
+  return {
+    get on() { return on; },
+    set on(v) { on = v; try { localStorage.setItem('c21-sound', v ? 'on' : 'off'); } catch (e) {} },
+    // real elevators: one chime going up, two going down
+    ding(up) { if (!on) return; buzz(up ? 12 : [10, 60, 10]); if (up) bell(1318.5, 0, .16); else { bell(1318.5, 0, .14); bell(1046.5, .22, .14); } },
+    pop() { if (!on) return; buzz(6); tick(.32, 1900); },
+    off() { if (!on) return; tick(.2, 1300); },
+    zoom(inw) { if (!on) return; tick(.14, inw ? 2200 : 1600); },
+    test() { bell(1318.5, 0, .16); }
+  };
+})();
+{
+  const b = $('#snd');
+  const paint = () => { b.setAttribute('aria-pressed', sfx.on); b.setAttribute('aria-label', sfx.on ? '소리 끄기' : '소리 켜기'); };
+  paint();
+  b.addEventListener('click', () => { sfx.on = !sfx.on; paint(); if (sfx.on) { sfx.test(); b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); } toast(sfx.on ? '소리 켜짐' : '소리 꺼짐'); });
+}
+
+// ---------- select ----------
+async function select(it, opts = {}) {
+  if (it.floor === st.floor) sfx.pop();
+  st.sel = it; st.noSpot = false;
+  if (it.floor !== st.floor) await setFloor(it.floor, true);
+  renderCard(); drawOverlay();
+  list.querySelectorAll('.it').forEach(b => b.classList.toggle('on', b.dataset.id === it.id));
+  if (innerWidth < 640 && !opts.keepSheet) { side.className = 'sel'; list.scrollTop = 0; }
+  focusItem(it);
+  try { history.replaceState(null, '', '#' + it.id); } catch (e) {}
+  toast(it.kind === 'toilet' ? `${it.floor}층 · 화장실` : it.title.includes(it.floor + '층') ? it.title : `${it.floor}층 · ${it.title}`);
+}
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1800); }
+function getRecent() { try { return JSON.parse(localStorage.getItem('c21-recent') || '[]'); } catch (e) { return []; } }
+function setRecent(r) { try { localStorage.setItem('c21-recent', JSON.stringify(r)); } catch (e) {} }
+function remember(v) {
+  v = v.trim(); if (!v) return;
+  try { const r = JSON.parse(localStorage.getItem('c21-recent') || '[]').filter(x => x !== v); r.unshift(v); localStorage.setItem('c21-recent', JSON.stringify(r.slice(0, 6))); } catch (e) {}
+}
+
+// ---------- example queries: rolling placeholder + flowing strip ----------
+{
+  const half = Math.ceil(EX.length / 2), rowA = EX.slice(0, half), rowB = EX.slice(half);
+  const btn = ([t, k]) => `<button data-q="${esc(t)}"><i>⌕</i>${esc(t)}<small>${esc(k)}</small></button>`;
+  $('#mq').innerHTML = `<div class="tr">${rowA.concat(rowA).map(btn).join('')}</div><div class="tr b">${rowB.concat(rowB).map(btn).join('')}</div>`;
+  $('#mq').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; q.value = b.dataset.q; q.dispatchEvent(new Event('input')); remember(q.value); });
+  const ph = $('#ph'); let k = 0;
+  const show = first => {
+    const [t, kind] = EX[k++ % EX.length];
+    const old = ph.querySelector('span:not(.out)'); if (old && !first) { old.className = 'out'; setTimeout(() => old.remove(), 360); }
+    const sp = document.createElement('span'); sp.className = first ? '' : 'in';
+    sp.innerHTML = `<b>${esc(t)}</b><em>${esc(kind)}</em>`;
+    ph.appendChild(sp);
+  };
+  show(true);
+  if (!calm()) setInterval(() => { if (!q.value && document.activeElement !== q) show(false); }, 2600);
+  const sync = () => $('#sbox').classList.toggle('typed', !!q.value);
+  q.addEventListener('input', sync);
+}
+
+// ---------- events ----------
+const byId = id => st.items.find(i => i.id === id);
+let qt;
+q.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { st.sel = null; st.noSpot = false; renderCard(); renderList(); if (innerWidth < 640) side.className = 'full'; if (st.hits[0] && st.hits[0].floor !== st.floor && !st.hits.some(h => h.floor === st.floor)) setFloor(st.hits[0].floor, false).then(fitHits); else fitHits(); if (innerWidth < 640 && side.className === 'min') side.className = ''; }, 120); });
+q.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qt); st.noSpot = false; renderList(); remember(q.value); if (st.hits[0]) select(st.hits[0]); q.blur(); } });
+q.addEventListener('focus', () => { if (innerWidth < 640) side.className = 'full'; });
+$('#clr').addEventListener('click', () => { q.value = ''; st.sel = null; renderCard(); renderList(); q.focus(); });
+side.addEventListener('click', e => {
+  const rx = e.target.closest('.rcx'); if (rx) { setRecent(getRecent().filter(r => r !== rx.dataset.q)); renderList(); return; }
+  if (e.target.closest('.rcall')) { setRecent([]); renderList(); return; }
+  const rc = e.target.closest('.rc'); if (rc) { q.value = rc.textContent; q.dispatchEvent(new Event('input')); return; }
+  if (e.target.closest('.x')) { clearSel(); return; }
+  const b = e.target.closest('[data-id]'); if (b) { if (q.value.trim()) remember(q.value); select(byId(b.dataset.id)); }
+});
+$('#rail').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const f = +b.dataset.f; if (st.sel && st.sel.floor !== f) { st.sel = null; renderCard(); } setFloor(f, false, true).then(() => { if (st.hits.length) fitHits(); }); try { history.replaceState(null, '', '#f' + f); } catch (er) {} });
+const zoomBy = k => {
+  const W = stage.clientWidth / 2, H = stage.clientHeight / 2, v = anim ? st.goal || st.v : st.v;
+  const s = Math.min(Math.max(v.s * k, st.fit * .7), Math.max(2.2, st.fit * 6));
+  if (Math.abs(s - v.s) < 1e-4) { wrap.animate([{translate: '0 0'}, {translate: (k > 1 ? '0 -6px' : '0 6px')}, {translate: '0 0'}], {duration: 260, easing: 'ease-out'}); return; }
+  sfx.zoom(k > 1);
+  animTo({s, x: W - (W - v.x) * s / v.s, y: H - (H - v.y) * s / v.s});
+};
+$('#zin').onclick = () => zoomBy(1.4);
+$('#zout').onclick = () => zoomBy(1 / 1.4);
+$('#zfit').onclick = () => fitView();
+stage.addEventListener('wheel', e => { e.preventDefault(); tilt.kick(Math.max(-1, Math.min(1, -e.deltaY / 60)) * 2.2, Math.max(-1, Math.min(1, -e.deltaX / 60)) * 1.6); if (!e.ctrlKey) return; const r = stage.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .01), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+const pts = new Map(); let moved = 0, pinch = null, downT = null;
+stage.addEventListener('pointerdown', e => { if (e.target.closest('#rail,#zoom')) return; stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; downT = e.target; cancelAnimationFrame(anim); anim = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: st.v.s}; } stage.classList.add('drag'); });
+// ---------- 3D tilt: map leans gently toward the cursor, and nods when you scroll-zoom or drag ----------
+const tilt = (() => {
+  const t = {x: 0, y: 0}, v = {x: 0, y: 0}, aim = {x: 0, y: 0}, imp = {x: 0, y: 0};
+  let raf = 0; const mv = $('#mv');
+  const hover = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const step = () => {
+    imp.x *= .9; imp.y *= .9;                       // impulses fade out
+    const gx = aim.x + imp.x, gy = aim.y + imp.y;
+    v.x = (v.x + (gx - t.x) * .09) * .78; v.y = (v.y + (gy - t.y) * .09) * .78;   // soft spring
+    t.x += v.x; t.y += v.y;
+    mv.style.setProperty('--rx', t.x.toFixed(3) + 'deg'); mv.style.setProperty('--ry', t.y.toFixed(3) + 'deg');
+    const idle = Math.abs(t.x - gx) + Math.abs(t.y - gy) + Math.abs(v.x) + Math.abs(v.y) + Math.abs(imp.x) + Math.abs(imp.y) < .005;
+    raf = idle ? 0 : requestAnimationFrame(step);
+  };
+  const go = () => { if (!raf && !calm()) raf = requestAnimationFrame(step); };
+  if (hover) {
+    stage.addEventListener('mousemove', e => { const r = stage.getBoundingClientRect(); aim.y = ((e.clientX - r.left) / r.width - .5) * 3.2; aim.x = -((e.clientY - r.top) / r.height - .5) * 2.4; go(); });
+    stage.addEventListener('mouseleave', () => { aim.x = aim.y = 0; go(); });
+  }
+  return { kick(x, y) { imp.x = Math.max(-5, Math.min(5, imp.x + x)); imp.y = Math.max(-5, Math.min(5, imp.y + y)); go(); } };
+})();
+stage.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const p = pts.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1];
+  pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+  const r = stage.getBoundingClientRect();
+  if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt(d / pinch.d * pinch.s / st.v.s, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); st.v.x += dx / 2; st.v.y += dy / 2; apply(); }
+  else if (pts.size === 1) { st.v.x += dx; st.v.y += dy; apply(); tilt.kick(-dy * .015, dx * .015); }
+});
+function ripple(e) {
+  if (calm()) return;
+  const r = stage.getBoundingClientRect(), x = (e.clientX - r.left - st.v.x) / st.v.s, y = (e.clientY - r.top - st.v.y) / st.v.s;
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('class', 'rip'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 36 / st.v.s);
+  c.style.strokeWidth = 3 / st.v.s; ov.appendChild(c); setTimeout(() => c.remove(), 520);
+}
+function clearSel(outside) {
+  sfx.off();
+  st.sel = null; if (outside) st.noSpot = true; renderCard(); drawOverlay();
+  if (outside) { const W = stage.clientWidth / 2, H = stage.clientHeight / 2, v = st.v, s2 = Math.max(v.s * .5, st.fit); animTo({s: s2, x: W - (W - v.x) * s2 / v.s, y: H - (H - v.y) * s2 / v.s}); } else fitView();
+  list.querySelectorAll('.it.on').forEach(b => b.classList.remove('on'));
+  try { history.replaceState(null, '', '#f' + st.floor); } catch (er) {}
+}
+const up = e => {
+  if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+  if (!pts.size) { stage.classList.remove('drag'); if (moved < 8 && downT) { ripple(e); const h = downT.closest && downT.closest('[data-id]'); if (h) select(byId(h.dataset.id)); else if (st.sel || (st.hits.length && !st.noSpot)) clearSel(true); } drawPinsScale(); }
+};
+stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+// bottom sheet drag (mobile)
+{ let y0 = null, h0 = 0; const g = $('#grab');
+  g.addEventListener('pointerdown', e => { y0 = e.clientY; h0 = side.getBoundingClientRect().height; g.setPointerCapture(e.pointerId); side.style.transition = 'none'; });
+  g.addEventListener('pointermove', e => { if (y0 === null) return; side.style.height = Math.max(120, Math.min(innerHeight * .9, h0 - (e.clientY - y0))) + 'px'; });
+  g.addEventListener('pointerup', e => { if (y0 === null) return; const h = side.getBoundingClientRect().height, r = h / innerHeight; side.style.transition = ''; side.style.height = ''; side.className = r > .62 ? 'full' : r < .28 ? (st.sel ? 'sel' : 'min') : ''; if (Math.abs(e.clientY - y0) < 4) side.className = /min|sel/.test(side.className) ? '' : (st.sel ? 'sel' : 'min'); y0 = null; });
+}
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => st.sel ? focusItem(st.sel, true) : fitView(true), 150); });
+addEventListener('claude:export', e => e.detail.setRows('#list', st.items.map(i => ({층: i.floor + '층', 이름: i.title, 분류: (CAT[i.cat] || CAT.etc)[0]}))));
+
+// ---------- boot ----------
+(async () => {
+  try {
+    const d = await (await fetch('data.json')).json();
+    st.items = d.items; st.floors = d.floors; st.items.forEach(index);
+    const h = location.hash.slice(1), it = h && byId(h), fm = /^f([1-7])$/.exec(h);
+    await setFloor(it ? it.floor : fm ? +fm[1] : 1);
+    if (it) select(it);
+  } catch (e) { list.innerHTML = '<div class="empty">지도를 불러오지 못했어요. 새로고침해 주세요.</div>'; }
+})();
+}
+</script>
+</body>
+</html>
