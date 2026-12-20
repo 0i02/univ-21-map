@@ -187,7 +187,6 @@ input::selection{background:rgba(234,131,181,.35)}
 @keyframes liftIn{from{opacity:0}}
 @keyframes liftInDn{from{opacity:0}}
 #base.rev>*{transform-box:fill-box;transform-origin:50% 100%;animation:land .55s cubic-bezier(.3,1.45,.5,1) both;animation-delay:var(--d,0ms)}
-#base.rev{text-rendering:optimizeSpeed}
 #base.revlite{animation:litein .55s cubic-bezier(.2,.9,.3,1) both}
 @keyframes litein{from{opacity:0;transform:translateY(14px) scale(.98)}}
 #base.rev>.plate{animation:wipe .62s cubic-bezier(.65,0,.35,1) both;animation-delay:0ms}
@@ -377,7 +376,7 @@ async function setFloor(f, keepView, chime) {
   const fl = st.floors[f - 1];
   const m = txt.match(/viewBox="([^"]+)"/);
   const inner = txt.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-  base.setAttribute('viewBox', m ? m[1] : `0 0 ${fl.w} ${fl.h}`); base.innerHTML = (st.grp && st.grp[f]) || inner;   // grouped copy is remembered after the first visit
+  base.setAttribute('viewBox', m ? m[1] : `0 0 ${fl.w} ${fl.h}`); base.innerHTML = inner;
   ov.setAttribute('viewBox', base.getAttribute('viewBox'));
   const vb = base.viewBox.baseVal; st.w = vb.width; st.h = vb.height;
   wrap.style.width = st.w + 'px'; wrap.style.height = st.h + 'px';
@@ -388,29 +387,13 @@ async function setFloor(f, keepView, chime) {
     clearTimeout(st.revT); st.revT = setTimeout(() => base.classList.remove('revlite'), 700);
     mv.className = '';
   } else if (!calm()) {
-    // rooms are grouped into vertical bands; the bands (not ~150 single elements) do the staggered landing
-    st.grp = st.grp || {};
-    if (!st.grp[f]) {
-      const kids = [...base.children], area = st.w * st.h, NB = 18, bands = Array.from({length: NB}, () => []), rest = [];
-      for (const el of kids) {
-        if (!/^(path|rect|g|text|circle|ellipse|line|polygon|polyline|use|image)$/i.test(el.tagName)) { rest.push(el); continue; }
-        let b; try { b = el.getBBox(); } catch (e) {}
-        if (b && b.width * b.height > area * .18) { el.classList.add('plate'); rest.push(el); continue; }
-        const cx = b ? b.x + b.width / 2 : 0;
-        bands[Math.max(0, Math.min(NB - 1, Math.floor(cx / st.w * NB)))].push(el);
-      }
-      const frag = document.createDocumentFragment();
-      rest.forEach(el => frag.appendChild(el));
-      bands.forEach((arr, k) => {
-        if (!arr.length) return;
-        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        g.setAttribute('class', 'bd'); g.style.setProperty('--d', Math.round(90 + (k / (NB - 1)) * 520) + 'ms');
-        arr.forEach(el => g.appendChild(el)); frag.appendChild(g);
-      });
-      base.appendChild(frag);
-      st.grp[f] = base.innerHTML;
-    }
-    holdTilt(1500);
+    const kids = [...base.children], area = st.w * st.h;
+    kids.forEach(el => {
+      let b; try { b = el.getBBox(); } catch (e) {}
+      if (b && b.width * b.height > area * .18) { el.classList.add('plate'); return; }
+      const cx = b ? b.x + b.width / 2 : 0, cy = b ? b.y + b.height / 2 : 0;
+      el.style.setProperty('--d', Math.round(90 + (cx / st.w) * 470 + (cy / st.h) * 60) + 'ms');
+    });
     base.classList.remove('rev'); void base.offsetWidth; base.classList.add('rev');
     clearTimeout(st.revT); st.revT = setTimeout(() => base.classList.remove("rev"), 1350);
     mv.className = prev && prev !== f ? 'in' + dn : '';
@@ -493,12 +476,11 @@ function focusItem(it, now) {
   animTo({s, x: (W - (mob ? 60 : 0)) / 2 - cx * s, y: top + (H - bot - top) / 2 - cy * s}, now);
 }
 let anim;
-function holdTilt(ms) { try { tilt.hold(ms); } catch (e) {} }   // tilt is defined further down
 function animTo(t, now) {
   cancelAnimationFrame(anim);
   if (now || matchMedia('(prefers-reduced-motion:reduce)').matches) { st.v = t; apply(); drawPinsScale(); return; }
   st.goal = t; const f = {...st.v}, t0 = performance.now();
-  stage.classList.add('moving'); holdTilt(600);
+  stage.classList.add('moving');
   const step = ts => { const k = Math.min(1, (ts - t0) / 380), e = 1 - (1 - k) ** 3; st.v = {s: f.s + (t.s - f.s) * e, x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e}; apply(); if (k < 1) anim = requestAnimationFrame(step); else { anim = 0; stage.classList.remove('moving'); drawPinsScale(); } };
   anim = requestAnimationFrame(step);
 }
@@ -661,9 +643,7 @@ const tilt = (() => {
   const t = {x: 0, y: 0}, v = {x: 0, y: 0}, aim = {x: 0, y: 0}, imp = {x: 0, y: 0};
   let raf = 0; const mv = $('#mv');
   const hover = matchMedia('(hover:hover) and (pointer:fine)').matches;
-  let holdUntil = 0;
   const step = () => {
-    if (performance.now() < holdUntil) { raf = requestAnimationFrame(step); return; }   // frozen while the map is busy animating
     imp.x *= .9; imp.y *= .9;                       // impulses fade out
     const gx = aim.x + imp.x, gy = aim.y + imp.y;
     v.x = (v.x + (gx - t.x) * .09) * .78; v.y = (v.y + (gy - t.y) * .09) * .78;   // soft spring
@@ -679,7 +659,7 @@ const tilt = (() => {
     stage.addEventListener('mousemove', e => { const r = stage.getBoundingClientRect(); aim.y = ((e.clientX - r.left) / r.width - .5) * 3.2; aim.x = -((e.clientY - r.top) / r.height - .5) * 2.4; go(); });
     stage.addEventListener('mouseleave', () => { aim.x = aim.y = 0; go(); });
   }
-  return { hold(ms) { holdUntil = performance.now() + ms; }, kick(x, y) { imp.x = Math.max(-5, Math.min(5, imp.x + x)); imp.y = Math.max(-5, Math.min(5, imp.y + y)); go(); } };
+  return { kick(x, y) { imp.x = Math.max(-5, Math.min(5, imp.x + x)); imp.y = Math.max(-5, Math.min(5, imp.y + y)); go(); } };
 })();
 stage.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return;
