@@ -63,7 +63,8 @@ input::selection{background:rgba(234,131,181,.35)}
 @keyframes phOut{to{transform:translateY(-100%);opacity:0}}
 #sbox.typed #ph,#sbox:focus-within #ph{opacity:0}
 #mq{position:relative;overflow:hidden;margin:12px 0 6px;touch-action:pan-y;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-#mq .tr{display:flex;gap:8px;width:max-content;animation:flow 46s linear infinite}
+#mq .tr{display:flex;gap:8px;width:max-content;animation:flow 46s linear infinite;will-change:transform}
+#stage.moving~* #mq .tr,body:has(#stage.moving) #mq .tr,#side.min #mq .tr,#side.sel #mq .tr{animation-play-state:paused}
 #mq .tr.b{animation-duration:58s;animation-direction:reverse;margin-top:8px}
 #mq:hover .tr,#mq:focus-within .tr{animation-play-state:paused}
 @keyframes flow{to{transform:translateX(-50%)}}
@@ -140,7 +141,8 @@ input::selection{background:rgba(234,131,181,.35)}
 <style>
 #stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 55% 45%,#272727 0%,#1e1e1e 55%,#171717 100%);touch-action:none;cursor:grab}
 #stage.drag{cursor:grabbing}
-#wrap{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#wrap{position:absolute;left:0;top:0;transform-origin:0 0}
+#stage.moving #wrap{will-change:transform}
 #wrap>svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
 #ov .hs{fill:transparent;cursor:pointer}
 #ov .hs:hover{fill:rgba(255,255,255,.14)}
@@ -176,7 +178,8 @@ input::selection{background:rgba(234,131,181,.35)}
 #dir{display:inline-block;margin-left:6px;font-size:18px;color:var(--acc);opacity:0;transition:opacity .2s}
 #dir.on{opacity:1;animation:bob .5s ease-in-out 2}
 @keyframes bob{50%{transform:translateY(-4px)}}
-#mv{position:absolute;inset:0;z-index:0;transform:perspective(1600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+#mv{position:absolute;inset:0;z-index:0}
+#mv.tilt{transform:perspective(1600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
 #mv.out{animation:liftOut .2s ease-in both}
 #mv.out.dn{animation-name:liftOutDn}
 #mv.in{animation:liftIn .45s cubic-bezier(.2,.9,.3,1) both}
@@ -186,6 +189,8 @@ input::selection{background:rgba(234,131,181,.35)}
 @keyframes liftIn{from{opacity:0}}
 @keyframes liftInDn{from{opacity:0}}
 #base.rev>*{transform-box:fill-box;transform-origin:50% 100%;animation:land .55s cubic-bezier(.3,1.45,.5,1) both;animation-delay:var(--d,0ms)}
+#base.revlite{animation:litein .55s cubic-bezier(.2,.9,.3,1) both}
+@keyframes litein{from{opacity:0;transform:translateY(14px) scale(.98)}}
 #base.rev>.plate{animation:wipe .62s cubic-bezier(.65,0,.35,1) both;animation-delay:0ms}
 @keyframes land{0%{opacity:0;transform:translateY(-46px) scaleY(1.08)}55%{opacity:1}80%{transform:translateY(0) scaleY(.94)}100%{transform:none}}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
@@ -378,7 +383,12 @@ async function setFloor(f, keepView, chime) {
   const vb = base.viewBox.baseVal; st.w = vb.width; st.h = vb.height;
   wrap.style.width = st.w + 'px'; wrap.style.height = st.h + 'px';
   if (!keepView) fitView(true);
-  if (!calm()) {
+  if (!calm() && matchMedia('(pointer:coarse)').matches) {
+    // phones: one light reveal for the whole floor instead of ~150 separate animations
+    base.classList.remove('revlite'); void base.offsetWidth; base.classList.add('revlite');
+    clearTimeout(st.revT); st.revT = setTimeout(() => base.classList.remove('revlite'), 700);
+    mv.className = '';
+  } else if (!calm()) {
     const kids = [...base.children], area = st.w * st.h;
     kids.forEach(el => {
       let b; try { b = el.getBBox(); } catch (e) {}
@@ -408,16 +418,28 @@ function drawOverlay() {
   const key = [...spots.keys()].join('|') + '#' + (sel ? sel.id : '');
   const fresh = key !== st.drawn; st.drawn = key;
   if (!spots.size) { ov.innerHTML = hs; return; }
-  const pad = 0, R = 2600;
-  let holes = '', labels = '';
+  const R = 2600;
+  let d = `M${-R} ${-R}H${R * 3}V${R * 3}H${-R}Z`, labels = '', iris = '';
   for (const {it, on} of spots.values()) {
     const [x, y, w, h] = spotBox(it);
-    const ani = fresh && on ? ['x', 'y', 'width', 'height'].map((at, i) => { const to = [x - pad, y - pad, w + pad * 2, h + pad * 2][i], from = [x - pad - 700, y - pad - 700, w + pad * 2 + 1400, h + pad * 2 + 1400][i]; return `<animate attributeName="${at}" from="${from}" to="${to}" dur=".55s" calcMode="spline" keySplines=".2 .9 .3 1" fill="freeze"/>`; }).join('') : '';
-    holes += `<rect x="${x - pad}" y="${y - pad}" width="${w + pad * 2}" height="${h + pad * 2}" fill="#000">${ani}</rect>`;
+    d += `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+    if (fresh && on) iris = [x, y, w, h];
     if (!it.box && on) { const label = it.kind === 'toilet' ? '화장실' : it.name; labels += `<text class="lbl" x="${x + w / 2}" y="${y - 22}" text-anchor="middle">${esc(label)}</text>`; }
   }
-  ov.innerHTML = `<defs><mask id="mk"><rect x="${-R}" y="${-R}" width="${R * 4}" height="${R * 4}" fill="#fff"/>${holes}</mask></defs>`
-    + `<rect class="mask${fresh ? ' enter' : ''}" x="${-R}" y="${-R}" width="${R * 4}" height="${R * 4}" mask="url(#mk)"/>${labels}${hs}`;
+  ov.innerHTML = `<path class="mask${fresh ? ' enter' : ''}" fill-rule="evenodd" d="${d}"/>${labels}${hs}`;
+  if (iris && !calm()) irisIn(ov.querySelector('.mask'), d, iris);
+}
+// selected spot: the dark cover's hole closes in from wide to the room's size (cheap: one path, a few frames)
+function irisIn(el, d, [x, y, w, h]) {
+  const t0 = performance.now(), base = d.slice(0, d.indexOf('Z') + 1), rest = d.slice(d.indexOf('Z') + 1);
+  const hole = `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+  const step = ts => {
+    if (!el.isConnected) return;
+    const k = Math.min(1, (ts - t0) / 500), e = 1 - (1 - k) ** 3, g = (1 - e) * 700;
+    el.setAttribute('d', base + rest.replace(hole, `M${x - g} ${y - g}H${x + w + g}V${y + h + g}H${x - g}Z`));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 const spotKey = it => it.box ? it.box.join() : it.pt.join();
 const spotBox = it => it.box ? it.box : [it.pt[0] - 35, it.pt[1] - 35, 70, 70];
@@ -460,7 +482,8 @@ function animTo(t, now) {
   cancelAnimationFrame(anim);
   if (now || matchMedia('(prefers-reduced-motion:reduce)').matches) { st.v = t; apply(); drawPinsScale(); return; }
   st.goal = t; const f = {...st.v}, t0 = performance.now();
-  const step = ts => { const k = Math.min(1, (ts - t0) / 380), e = 1 - (1 - k) ** 3; st.v = {s: f.s + (t.s - f.s) * e, x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e}; apply(); if (k < 1) anim = requestAnimationFrame(step); else { anim = 0; drawPinsScale(); } };
+  stage.classList.add('moving');
+  const step = ts => { const k = Math.min(1, (ts - t0) / 380), e = 1 - (1 - k) ** 3; st.v = {s: f.s + (t.s - f.s) * e, x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e}; apply(); if (k < 1) anim = requestAnimationFrame(step); else { anim = 0; stage.classList.remove('moving'); drawPinsScale(); } };
   anim = requestAnimationFrame(step);
 }
 function drawPinsScale() {}
@@ -616,7 +639,7 @@ $('#zout').onclick = () => zoomBy(1 / 1.4);
 $('#zfit').onclick = () => fitView();
 stage.addEventListener('wheel', e => { e.preventDefault(); tilt.kick(Math.max(-1, Math.min(1, -e.deltaY / 60)) * 2.2, Math.max(-1, Math.min(1, -e.deltaX / 60)) * 1.6); if (!e.ctrlKey) return; const r = stage.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .01), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
 const pts = new Map(); let moved = 0, pinch = null, downT = null;
-stage.addEventListener('pointerdown', e => { if (e.target.closest('#rail,#zoom')) return; try { stage.setPointerCapture(e.pointerId); } catch (er) {} pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; downT = e.target; cancelAnimationFrame(anim); anim = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: st.v.s}; } stage.classList.add('drag'); });
+stage.addEventListener('pointerdown', e => { if (e.target.closest('#rail,#zoom')) return; try { stage.setPointerCapture(e.pointerId); } catch (er) {} pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; downT = e.target; stage.classList.add('moving'); cancelAnimationFrame(anim); anim = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: st.v.s}; } stage.classList.add('drag'); });
 // ---------- 3D tilt: map leans gently toward the cursor, and nods when you scroll-zoom or drag ----------
 const tilt = (() => {
   const t = {x: 0, y: 0}, v = {x: 0, y: 0}, aim = {x: 0, y: 0}, imp = {x: 0, y: 0};
@@ -629,9 +652,11 @@ const tilt = (() => {
     t.x += v.x; t.y += v.y;
     mv.style.setProperty('--rx', t.x.toFixed(3) + 'deg'); mv.style.setProperty('--ry', t.y.toFixed(3) + 'deg');
     const idle = Math.abs(t.x - gx) + Math.abs(t.y - gy) + Math.abs(v.x) + Math.abs(v.y) + Math.abs(imp.x) + Math.abs(imp.y) < .005;
+    const flat = idle && Math.abs(t.x) + Math.abs(t.y) < .01;
+    mv.classList.toggle('tilt', !flat);              // drop the 3D layer when the map is level
     raf = idle ? 0 : requestAnimationFrame(step);
   };
-  const go = () => { if (!raf && !calm()) raf = requestAnimationFrame(step); };
+  const go = () => { if (hover && !raf && !calm()) raf = requestAnimationFrame(step); };   // touch screens: no tilt (keeps pan/pinch smooth)
   if (hover) {
     stage.addEventListener('mousemove', e => { const r = stage.getBoundingClientRect(); aim.y = ((e.clientX - r.left) / r.width - .5) * 3.2; aim.x = -((e.clientY - r.top) / r.height - .5) * 2.4; go(); });
     stage.addEventListener('mouseleave', () => { aim.x = aim.y = 0; go(); });
@@ -662,7 +687,7 @@ function clearSel(outside) {
 }
 const up = e => {
   if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
-  if (!pts.size) { stage.classList.remove('drag'); if (moved < 8 && downT) { ripple(e); const h = downT.closest && downT.closest('[data-id]'); if (h) select(byId(h.dataset.id)); else if (st.sel || (st.hits.length && !st.noSpot)) clearSel(true); } drawPinsScale(); }
+  if (!pts.size) { stage.classList.remove('drag'); if (!anim) stage.classList.remove('moving'); if (moved < 8 && downT) { ripple(e); const h = downT.closest && downT.closest('[data-id]'); if (h) select(byId(h.dataset.id)); else if (st.sel || (st.hits.length && !st.noSpot)) clearSel(true); } drawPinsScale(); }
 };
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 // bottom sheet drag (mobile): drag anywhere on the sheet's top part (handle, search box, example strip, card)
