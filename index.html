@@ -42,6 +42,7 @@ input::selection{background:rgba(234,131,181,.35)}
 #q:focus{border-color:var(--acc)}
 #brand{padding:24px 20px 30px;display:flex;align-items:center;gap:20px}
 #brand .logo{flex:none;width:60px;height:60px;overflow:visible;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+#sbox svg.mlogo{display:none}
 #brand .logo:hover{transform:rotate(-6deg) scale(1.06)}
 
 #brand small{display:block;font-weight:300;font-size:15px;color:#d6d6d6;letter-spacing:-.01em}
@@ -223,6 +224,8 @@ input::selection{background:rgba(234,131,181,.35)}
   #side>*{order:2}#grab{order:0}#card{order:1;margin-top:0}
   #grab{height:22px;flex:none;cursor:ns-resize;touch-action:none;display:flex;justify-content:center;align-items:center}
   #grab::after{content:"";width:44px;height:5px;border-radius:3px;background:#555}
+  #sbox svg.mlogo{display:block;position:absolute;left:auto;stroke:none;right:14px;top:50%;width:36px;height:28px;margin-top:-14px;overflow:visible;opacity:.35;pointer-events:none;transition:opacity .2s}
+  #sbox.typed svg.mlogo{opacity:0}
   #brand{display:none}
   #ftitle{top:calc(12px + env(safe-area-inset-top,0px));left:14px}
   #ftitle{--n:64px;left:16px}
@@ -254,6 +257,7 @@ const CAT = {lecture:['강의실','var(--lec)'],student:['학생 공간','var(--
 const EX = [['세무학과 사물함','학과 + 시설'],['ㅎㅈㅅ','초성만'],['학생회실','방 종류'],['412','호실 번호'],['여자 화장실 3층','층·성별'],['교공','줄임말'],['과방','별명'],['정경마루','공간 이름'],['엘베','줄임말'],['702호','호실 번호'],['도사 사물함','학과 줄임말'],['스터디룸','공부할 곳'],['국관','줄임말'],['자판기','편의시설'],['ㄱㅇㅅ','초성만'],['PC실','방 종류']];
 const CHIPS = ['화장실','여자 화장실','남자 화장실','엘리베이터','사물함','자판기','학생회실','강의실','스터디룸','PC실','세미나실'];
 const st = {floor:1, items:[], floors:[], svgs:{}, sel:null, hits:[], v:{s:1,x:0,y:0}, fit:1};
+{ const lg = document.querySelector('#brand .logo'), gb = document.getElementById('sbox'); if (lg && gb) { const c = lg.cloneNode(true); c.querySelector('rect')?.remove(); c.setAttribute('viewBox', '8 13 48 38'); c.setAttribute('class', 'mlogo'); gb.appendChild(c); } }   // small text logo inside the search box (phones)
 const stage = $('#stage'), wrap = $('#wrap'), base = $('#base'), ov = $('#ov'), q = $('#q'), list = $('#list'), card = $('#card'), side = $('#side');
 
 // ---------- search ----------
