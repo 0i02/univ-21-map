@@ -1,4 +1,4 @@
-https://0i02.github.io/univ-21-map/?v=3
+https://0i02.github.io/univ-21-map/?v=4
 
 ## 기술
 
